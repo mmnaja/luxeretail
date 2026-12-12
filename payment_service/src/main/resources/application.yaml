@@ -1,0 +1,49 @@
+# Local defaults: in-memory H2, no external setup needed.
+# The cloud profile (application-cloud.yaml) switches to PostgreSQL.
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:h2:mem:payments;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  lifecycle:
+    # Graceful shutdown: finish in-flight payments before the container stops
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: 8084
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: payment-service
+
+payment:
+  gateway:
+    # Local-only fallback. In the cloud this default does not exist (see application-cloud.yaml).
+    api-key: ${PAYMENT_GATEWAY_API_KEY:local-dev-only-key}
+    decline-above: ${PAYMENT_DECLINE_ABOVE:1000000}
+
+info:
+  app:
+    name: LuxeRetail Payment Service
+    description: Simulated payment authorisation and refunds
+    version: 1.0.0
