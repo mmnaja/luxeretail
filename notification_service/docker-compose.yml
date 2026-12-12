@@ -22,5 +22,25 @@ services:
       timeout: 5s
       retries: 5
 
+  notification-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: notification-service
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      DB_URL: jdbc:postgresql://notification-db:5432/notifications_db
+      DB_USERNAME: notification_user
+      DB_PASSWORD: ${DB_PASSWORD}
+
+    depends_on:
+      notification-db:
+        condition: service_healthy
+
 volumes:
   notification_data:
