@@ -51,7 +51,7 @@ public class PaymentController {
     }
 
     @GetMapping
-    public PaymentResponse getByOrderId(@RequestParam Long orderId) {
+    public PaymentResponse getByOrderId(@RequestParam String orderId) {
         return PaymentResponse.from(paymentService.getByOrderId(orderId));
     }
 

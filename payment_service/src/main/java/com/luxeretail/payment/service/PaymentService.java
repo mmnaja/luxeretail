@@ -85,7 +85,7 @@ public class PaymentService {
                 .orElseThrow(() -> new PaymentNotFoundException("No payment with id " + id));
     }
 
-    public Payment getByOrderId(Long orderId) {
+    public Payment getByOrderId(String orderId) {
         return repository.findByOrderId(orderId)
                 .orElseThrow(() -> new PaymentNotFoundException("No payment for orderId " + orderId));
     }

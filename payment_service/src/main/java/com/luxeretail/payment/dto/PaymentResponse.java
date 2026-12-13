@@ -8,7 +8,7 @@ import java.time.Instant;
 
 public record PaymentResponse(
         Long id,
-        Long orderId,
+        String orderId,
         String customerId,
         BigDecimal amount,
         String currency,

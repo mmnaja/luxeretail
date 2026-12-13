@@ -29,8 +29,9 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "order_id", nullable = false)
-    private Long orderId;
+    /** The Order Service's order id (a UUID string). */
+    @Column(name = "order_id", nullable = false, length = 64)
+    private String orderId;
 
     @Column(name = "customer_id", nullable = false, length = 64)
     private String customerId;
@@ -65,7 +66,7 @@ public class Payment {
         // for JPA
     }
 
-    public static Payment pending(Long orderId, String customerId, BigDecimal amount, String currency) {
+    public static Payment pending(String orderId, String customerId, BigDecimal amount, String currency) {
         Payment p = new Payment();
         p.orderId = orderId;
         p.customerId = customerId;
@@ -105,7 +106,7 @@ public class Payment {
     }
 
     public Long getId() { return id; }
-    public Long getOrderId() { return orderId; }
+    public String getOrderId() { return orderId; }
     public String getCustomerId() { return customerId; }
     public BigDecimal getAmount() { return amount; }
     public String getCurrency() { return currency; }

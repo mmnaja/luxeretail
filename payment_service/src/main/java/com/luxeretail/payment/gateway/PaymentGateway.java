@@ -8,7 +8,7 @@ import java.math.BigDecimal;
  */
 public interface PaymentGateway {
 
-    GatewayResult charge(Long orderId, BigDecimal amount, String currency);
+    GatewayResult charge(String orderId, BigDecimal amount, String currency);
 
     GatewayResult refund(String gatewayReference, BigDecimal amount, String currency);
 }

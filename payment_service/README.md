@@ -25,21 +25,25 @@ Customer -> Order Service -> Inventory Service: reserve stock
 |---|---|---|---|
 | POST | `/api/payments/process` | Charge for an order | `201` new payment (read `status`), `200` + header `Idempotent-Replay: true` if the order was already paid, `400` invalid body, `409` same order with a different amount |
 | GET | `/api/payments/{id}` | Payment by id | `200`, `404` |
-| GET | `/api/payments?orderId=42` | Payment for an order | `200`, `404` |
+| GET | `/api/payments?orderId={orderId}` | Payment for an order | `200`, `404` |
 | POST | `/api/payments/{id}/refund` | Refund a SUCCESS payment | `200`, `404`, `409` if not refundable |
 | GET | `/actuator/health` | Health (also `/liveness`, `/readiness`) | `200` |
+| GET | `/actuator/info` | Service name and version | `200` |
 | GET | `/actuator/prometheus` | Metrics | `200` |
+
+A `400` response lists each invalid field under `errors`, e.g. `{"errors": {"amount": "must be greater than or equal to 0.01"}}`.
 
 ### Contract for the Order Service (please share with the Order teammate)
 
 Request:
 ```json
-{ "orderId": 42, "customerId": "cust-001", "amount": 250000.00, "currency": "LKR" }
+{ "orderId": "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f", "customerId": 5, "amount": 250000.00, "currency": "LKR" }
 ```
-`currency` is optional (defaults to `LKR`). Response (both `201` and `200`):
+`orderId` is the order's id as a string (the Order Service sends its UUID). `customerId` may be a
+number or a string. `currency` is optional (defaults to `LKR`). Response (both `201` and `200`):
 ```json
 {
-  "id": 1, "orderId": 42, "customerId": "cust-001",
+  "id": 1, "orderId": "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f", "customerId": "5",
   "amount": 250000.00, "currency": "LKR",
   "status": "SUCCESS",
   "gatewayReference": "SIM-3f0c...", "message": "Approved",
@@ -69,28 +73,39 @@ In a second terminal:
 # Approved payment
 Invoke-RestMethod -Method Post -Uri http://localhost:8084/api/payments/process `
   -ContentType 'application/json' `
-  -Body '{"orderId":1,"customerId":"cust-001","amount":250000.00}'
+  -Body '{"orderId":"order-1","customerId":"cust-001","amount":250000.00}'
 
 # Retry the same order -> same payment comes back, no second charge
 Invoke-RestMethod -Method Post -Uri http://localhost:8084/api/payments/process `
   -ContentType 'application/json' `
-  -Body '{"orderId":1,"customerId":"cust-001","amount":250000.00}'
+  -Body '{"orderId":"order-1","customerId":"cust-001","amount":250000.00}'
 
 # Declined payment (over the limit)
 Invoke-RestMethod -Method Post -Uri http://localhost:8084/api/payments/process `
   -ContentType 'application/json' `
-  -Body '{"orderId":2,"customerId":"cust-001","amount":1250000.00}'
+  -Body '{"orderId":"order-2","customerId":"cust-001","amount":1250000.00}'
 
 # Look up and refund
-Invoke-RestMethod http://localhost:8084/api/payments?orderId=1
+Invoke-RestMethod http://localhost:8084/api/payments?orderId=order-1
 Invoke-RestMethod -Method Post http://localhost:8084/api/payments/1/refund
 ```
 
-Docker:
+Docker (payment service + its own PostgreSQL):
+```powershell
+copy .env.example .env      # then edit the values
+docker compose up -d --build
+bash scripts/smoke-test.sh  # 11 checks, expect "0 failed"
+```
+
+Single container without a database (H2):
 ```powershell
 docker build -t luxeretail/payment-service .
 docker run -p 8084:8084 luxeretail/payment-service
 ```
+
+## Deploying to AWS
+
+See [DEPLOY.md](DEPLOY.md): step by step for EC2, plus how the Order Service connects.
 
 ## Configuration
 

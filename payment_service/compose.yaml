@@ -1,0 +1,45 @@
+# Payment Service + its own PostgreSQL, for one EC2 host.
+#   cp .env.example .env   (then edit .env)
+#   docker compose up -d --build
+services:
+  payment-db:
+    image: postgres:17-alpine
+    container_name: luxeretail-payment-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: luxeretail_payments
+      POSTGRES_USER: payment_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+    # No "ports:" on purpose: only the payment service can reach this database.
+    volumes:
+      - payment-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payment_user -d luxeretail_payments"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 256m
+
+  payment-service:
+    build: .
+    image: luxeretail/payment-service:latest
+    container_name: luxeretail-payment-service
+    restart: unless-stopped
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_PROFILES_ACTIVE: cloud
+      DB_URL: jdbc:postgresql://payment-db:5432/luxeretail_payments
+      DB_USERNAME: payment_user
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      PAYMENT_GATEWAY_API_KEY: ${PAYMENT_GATEWAY_API_KEY:?PAYMENT_GATEWAY_API_KEY must be set in .env}
+      PAYMENT_DECLINE_ABOVE: ${PAYMENT_DECLINE_ABOVE:-1000000}
+    depends_on:
+      payment-db:
+        condition: service_healthy
+    # Fits next to other services on a small instance; the JVM uses 75% of this for heap.
+    mem_limit: 512m
+
+volumes:
+  payment-postgres-data:

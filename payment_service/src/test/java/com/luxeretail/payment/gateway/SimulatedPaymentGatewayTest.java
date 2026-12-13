@@ -14,7 +14,7 @@ class SimulatedPaymentGatewayTest {
 
     @Test
     void approvesAmountUpToTheLimit() {
-        GatewayResult result = gateway.charge(1L, new BigDecimal("1000000.00"), "LKR");
+        GatewayResult result = gateway.charge("order-1", new BigDecimal("1000000.00"), "LKR");
 
         assertThat(result.approved()).isTrue();
         assertThat(result.reference()).startsWith("SIM-");
@@ -22,7 +22,7 @@ class SimulatedPaymentGatewayTest {
 
     @Test
     void declinesAmountAboveTheLimit() {
-        GatewayResult result = gateway.charge(2L, new BigDecimal("1000000.01"), "LKR");
+        GatewayResult result = gateway.charge("order-2", new BigDecimal("1000000.01"), "LKR");
 
         assertThat(result.approved()).isFalse();
         assertThat(result.message()).startsWith("Declined");

@@ -23,7 +23,7 @@ public class SimulatedPaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public GatewayResult charge(Long orderId, BigDecimal amount, String currency) {
+    public GatewayResult charge(String orderId, BigDecimal amount, String currency) {
         String reference = "SIM-" + UUID.randomUUID();
         if (amount.compareTo(properties.declineAbove()) > 0) {
             return new GatewayResult(false, reference,
