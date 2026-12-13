@@ -1,0 +1,73 @@
+name: payment-service
+
+on:
+  push:
+    branches: [main, kasun]
+    paths: ["payment_service/**", ".github/workflows/payment-service.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["payment_service/**", ".github/workflows/payment-service.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: payment_service
+
+jobs:
+  build-test:
+    name: Build, test, coverage, quality gate
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history for SonarQube blame data
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build and run tests (JUnit + JaCoCo)
+        run: chmod +x mvnw && ./mvnw -B verify
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: payment-service-reports
+          path: |
+            payment_service/target/surefire-reports
+            payment_service/target/site/jacoco
+
+      # Skipped until SONAR_TOKEN and SONAR_HOST_URL repository secrets are added.
+      # sonar.qualitygate.wait=true fails this job (and blocks the pipeline) if the gate fails.
+      - name: SonarQube analysis and quality gate
+        if: env.SONAR_TOKEN != ''
+        run: >
+          ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.projectKey=luxeretail-payment-service
+          -Dsonar.qualitygate.wait=true
+
+  image:
+    name: Docker build and Trivy scan
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t luxeretail/payment-service:${{ github.sha }} .
+
+      - name: Scan image (fails on HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: luxeretail/payment-service:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
