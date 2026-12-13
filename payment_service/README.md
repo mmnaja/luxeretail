@@ -54,8 +54,11 @@ Retrying the same `orderId` is safe: it returns the original payment and never c
 
 ## Run it locally (Windows / VS Code terminal)
 
+Needs JDK 21 or newer. If `java -version` shows an older one, point `JAVA_HOME` at a newer JDK first:
+
 ```powershell
 cd payment_service
+$env:JAVA_HOME = "$HOME\.jdks\openjdk-25.0.1"   # any JDK 21+
 .\mvnw.cmd clean verify          # compile + run all tests -> expect BUILD SUCCESS
 .\mvnw.cmd spring-boot:run       # wait for "Started PaymentServiceApplication"
 ```
@@ -108,7 +111,7 @@ to these two secrets (least privilege).
 | Criterion | What to show in the viva |
 |---|---|
 | 1. Microservice architecture | Own REST API and own `payments` table; other services only use its API. Stateless, so it scales horizontally. |
-| 2. DevSecOps | `.github/workflows/payment-service.yml`: Maven build + JUnit, JaCoCo coverage, SonarQube quality gate (`sonar.qualitygate.wait=true` blocks the pipeline), Docker build, Trivy scan (fails on HIGH/CRITICAL), OIDC deploy with zero-downtime revision rollout. |
+| 2. DevSecOps | `.github/workflows/payment-service.yml`: Maven build + JUnit, JaCoCo coverage, SonarQube quality gate (`sonar.qualitygate.wait=true` blocks the pipeline), Docker build, Trivy scan (fails on HIGH/CRITICAL). The Sonar step runs once the `SONAR_TOKEN` and `SONAR_HOST_URL` repository secrets exist. Deployment (OIDC, zero-downtime rollout) is still to do, once the team picks Azure or AWS. |
 | 3. Security | Secrets injected from Key Vault, app refuses to start without them, API key never logged, no card data stored (PCI scope), non-root container, validated input, error responses without stack traces. Shared responsibility: the cloud provider secures hosts and the vault; we secure code, config, identities and data. |
 | 4. Data and resilience | Unique `order_id` + idempotent retries; gateway call kept outside DB transactions so the pool isn't exhausted; optimistic locking stops double refunds; graceful shutdown. |
 | 5. FinOps and observability | Custom metrics `luxeretail.payments{status}` and `luxeretail.payment.gateway.latency`, JVM metrics via `/actuator/prometheus`, liveness/readiness probes for auto-scaling. |
