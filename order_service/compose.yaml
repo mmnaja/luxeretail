@@ -16,7 +16,23 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+
+  order-service:
+    build: .
+    container_name: luxeretail-order-service
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    environment:
+      DB_URL: jdbc:postgresql://order-db:5432/luxeretail_orders
+      DB_USERNAME: order_user
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      SERVICES_PRODUCT_BASE_URL: http://host.docker.internal:8081
+      SERVICES_INVENTORY_BASE_URL: http://host.docker.internal:8082
+      SERVICES_PAYMENT_BASE_URL: http://host.docker.internal:8084
+    depends_on:
+      order-db:
+        condition: service_healthy
 
 volumes:
   order-postgres-data:
