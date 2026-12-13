@@ -1,7 +1,20 @@
-
 spring:
   application:
     name: product-service
+
+  datasource:
+    url: jdbc:postgresql://mp-postgres-db.cdesiy4wqjtt.ap-southeast-2.rds.amazonaws.com:5432/postgres
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
 
 server:
   port: 8081
