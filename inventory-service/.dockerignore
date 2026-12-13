@@ -1,0 +1,22 @@
+# Git
+.git
+.gitignore
+
+# Maven build output
+target/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# IDE files
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
